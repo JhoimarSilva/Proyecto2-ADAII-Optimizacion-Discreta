@@ -39,6 +39,24 @@ def read_parameter(content, name):
     return ast.literal_eval(match.group(1).strip())
 
 
+def read_cost_matrix(content):
+    """Read the two-dimensional cost matrix from a DZN file."""
+    match = re.search(
+        r"\bcosto\s*=\s*\[\|(.*?)\|\]\s*;",
+        content,
+        re.DOTALL,
+    )
+
+    if not match:
+        raise ValueError("Cost matrix not found in DZN file.")
+
+    return [
+        [float(value.strip()) for value in row.split(",")]
+        for row in match.group(1).split("|")
+        if row.strip()
+    ]
+
+
 def read_output_number(output, name):
     match = re.search(
         rf"^{re.escape(name)}=([0-9.]+)",
@@ -62,6 +80,8 @@ class TestMinizincIntegration(unittest.TestCase):
         cls.p = read_parameter(cls.data, "p")
         cls.budget = read_parameter(cls.data, "ct")
         cls.max_movs = read_parameter(cls.data, "MaxMovs")
+        cls.costs = read_cost_matrix(cls.data)
+        cls.extra_costs = read_parameter(cls.data, "ce")
 
         result = subprocess.run(
             [
@@ -160,6 +180,43 @@ class TestMinizincIntegration(unittest.TestCase):
         self.assertLessEqual(
             self.cost_used,
             self.budget + 0.0001,
+        )
+
+    
+    def test_calculated_cost_matches_solver(self):
+        """Recalculate movement cost using the official input data."""
+        m = len(self.p)
+
+        self.assertEqual(len(self.costs), m)
+        self.assertTrue(
+            all(len(row) == m for row in self.costs)
+        )
+        self.assertEqual(len(self.extra_costs), m)
+
+        calculated_cost = sum(
+            self.matrix[i][j] * (
+                self.costs[i][j] * (1 + self.p[i] / self.n)
+                + (
+                    self.extra_costs[j]
+                    if self.p[j] == 0
+                    else 0
+                )
+            )
+            for i in range(m)
+            for j in range(m)
+            if i != j
+        )
+
+        self.assertAlmostEqual(
+            calculated_cost,
+            self.cost_used,
+            delta=0.0001,
+            msg="Calculated cost differs from MiniZinc output.",
+        )
+
+        self.assertLessEqual(
+            calculated_cost,
+            self.budget + 1e-7,
         )
 
     def test_movement_limit_is_respected(self):
