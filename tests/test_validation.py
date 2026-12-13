@@ -84,5 +84,32 @@ class TestMinPolValidation(unittest.TestCase):
         )
 
 
+    def test_extra_cost_for_empty_destination(self):
+        """An initially empty destination must include its extra cost."""
+        x = [
+            [0, 0, 1],
+            [0, 0, 0],
+            [0, 0, 0],
+        ]
+
+        # Base cost: 1 * (1 + 3/5) = 1.6
+        # Extra cost for destination 3: 2
+        # Total cost: 3.6
+
+        self.assertFalse(
+            validate_solution(
+                self.p, x, self.costs,
+                self.extra_costs, 3, 5
+            )
+        )
+
+        self.assertTrue(
+            validate_solution(
+                self.p, x, self.costs,
+                self.extra_costs, 4, 5
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

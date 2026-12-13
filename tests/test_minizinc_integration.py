@@ -235,5 +235,36 @@ class TestMinizincIntegration(unittest.TestCase):
         )
 
 
+    def test_minpol2_official_result(self):
+        """Verify the official MinPol2 objective value."""
+        instance = ROOT / "Pruebas" / "MinPol2.dzn"
+
+        result = subprocess.run(
+            [
+                find_minizinc(),
+                "--solver", "highs",
+                str(MODEL),
+                str(instance),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"MiniZinc failed:\n{result.stderr}",
+        )
+
+        polarization = read_output_number(
+            result.stdout,
+            "POLARIZACION_MINIMA",
+        )
+
+        self.assertAlmostEqual(polarization, 0.0, places=3)
+
+
 if __name__ == "__main__":
     unittest.main()
