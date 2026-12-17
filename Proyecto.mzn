@@ -50,6 +50,11 @@ array[OP] of var 0.0..int2float(n): pol_op;
 
 % 3. RESTRICCIONES DEL MODELO
 
+% R0: Un movimiento de una opinión hacia sí misma no representa un cambio
+constraint forall(i in OP) (
+  x[i, i] = 0
+);
+
 % R1: No mover más personas de las que había inicialmente
 constraint forall(i in OP) (
   sum(j in OP)(x[i, j]) <= p[i]
